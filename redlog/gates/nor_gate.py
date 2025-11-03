@@ -27,14 +27,14 @@ class NORGate(LogicCircuit):
     Note: Signal sources are external to the circuit.
     """
 
-    def __init__(self, x: int, y: int, z: int, rotation: Rotation | int = Rotation.NONE):
+    def __init__(self, x: int = None, y: int = None, z: int = None, rotation: Rotation | int = Rotation.NONE):
         """
         Initialize a NOR gate at the specified origin.
 
         Args:
-            x: X coordinate of the gate origin
-            y: Y coordinate of the gate origin
-            z: Z coordinate of the gate origin
+            x: X coordinate of the gate origin (None for position-free)
+            y: Y coordinate of the gate origin (None for position-free)
+            z: Z coordinate of the gate origin (None for position-free)
             rotation: Rotation around Y axis (Rotation enum or int)
         """
         super().__init__(x, y, z, rotation)
@@ -56,3 +56,9 @@ class NORGate(LogicCircuit):
         return [
             (self.origin_x + 1, self.origin_y + 1, self.origin_z + 2)  # Output
         ]
+
+    def get_input_names(self) -> List[str]:
+        return ["A", "B"]
+
+    def get_output_names(self) -> List[str]:
+        return ["Y"]

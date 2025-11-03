@@ -55,6 +55,33 @@ class ComponentType(Enum):
     WIRE = "wire"
 
 
+class Port:
+    """
+    Represents an input or output port on a logic circuit.
+
+    Ports are connection points that can be wired together in a circuit graph.
+    Each port has a name and belongs to a parent circuit.
+    """
+
+    def __init__(self, parent: "LogicCircuit", name: str, port_type: str, index: int):
+        """
+        Initialize a port.
+
+        Args:
+            parent: The LogicCircuit this port belongs to
+            name: Human-readable name for the port
+            port_type: Either "input" or "output"
+            index: Index in the parent's input/output list
+        """
+        self.parent = parent
+        self.name = name
+        self.port_type = port_type
+        self.index = index
+
+    def __repr__(self):
+        return f"Port({self.parent.__class__.__name__}.{self.name})"
+
+
 class LogicCircuit(ABC):
     """
     Base class for all logic circuits and gates.
@@ -66,14 +93,14 @@ class LogicCircuit(ABC):
     The blocks list stores (dx, dy, dz, Block) tuples where dx/dy/dz are offsets from origin.
     """
 
-    def __init__(self, x: int, y: int, z: int, rotation: Rotation | int = Rotation.NONE):
+    def __init__(self, x: int = None, y: int = None, z: int = None, rotation: Rotation | int = Rotation.NONE):
         """
         Initialize a logic circuit at the specified origin.
 
         Args:
-            x: X coordinate of the circuit origin
-            y: Y coordinate of the circuit origin
-            z: Z coordinate of the circuit origin
+            x: X coordinate of the circuit origin (None for position-free logical circuits)
+            y: Y coordinate of the circuit origin (None for position-free logical circuits)
+            z: Z coordinate of the circuit origin (None for position-free logical circuits)
             rotation: Rotation around Y axis (Rotation enum or int for backwards compatibility)
         """
         self.origin_x = x
@@ -107,6 +134,62 @@ class LogicCircuit(ABC):
             List of (x, y, z) tuples for each output position
         """
         pass
+
+    @abstractmethod
+    def get_input_names(self) -> List[str]:
+        """
+        Get the names of all input ports.
+
+        Returns:
+            List of input port names in the same order as get_input_positions()
+        """
+        pass
+
+    @abstractmethod
+    def get_output_names(self) -> List[str]:
+        """
+        Get the names of all output ports.
+
+        Returns:
+            List of output port names in the same order as get_output_positions()
+        """
+        pass
+
+    def input(self, name: str) -> Port:
+        """
+        Get an input port by name.
+
+        Args:
+            name: Name of the input port
+
+        Returns:
+            Port object
+
+        Raises:
+            AssertionError: If port name not found
+        """
+        names = self.get_input_names()
+        assert name in names, f"Input port '{name}' not found in {self.__class__.__name__}. Available: {names}"
+        index = names.index(name)
+        return Port(self, name, "input", index)
+
+    def output(self, name: str) -> Port:
+        """
+        Get an output port by name.
+
+        Args:
+            name: Name of the output port
+
+        Returns:
+            Port object
+
+        Raises:
+            AssertionError: If port name not found
+        """
+        names = self.get_output_names()
+        assert name in names, f"Output port '{name}' not found in {self.__class__.__name__}. Available: {names}"
+        index = names.index(name)
+        return Port(self, name, "output", index)
 
     def get_blocks(self) -> List[Tuple[int, int, int, Block]]:
         """
