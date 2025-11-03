@@ -1,160 +1,163 @@
 # RedLog - Minecraft Redstone Builder
 
-A Python tool for building redstone logic circuits in Minecraft Java Edition save files offline. Features a clean class-based architecture for creating and composing logic gates programmatically.
-
-## Requirements
-
-- Python 3.12 (recommended for best compatibility with amulet-core)
-- Minecraft Java Edition savegame
-
-## Installation
-
-1. Create and activate a virtual environment:
-
-```bash
-# Windows
-python -m venv venv
-venv\Scripts\activate
-
-# Linux/Mac
-python3 -m venv venv
-source venv/bin/activate
-```
-
-2. Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
+A Python package for building redstone logic circuits in Minecraft Java Edition save files offline. Features a clean class-based architecture with rotation support for creating and composing logic gates programmatically.
 
 ## Quick Start
 
-The easiest way to get started is to use the configuration file:
+### 1. Installation
 
-1. Edit `world-path.txt` with your world path and coordinates:
+```bash
+# Clone or download the repository
+cd RedLog
+
+# Create and activate virtual environment
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+
+# Linux/Mac
+source venv/bin/activate
+
+# Install the package in development mode
+pip install -e .
 ```
-C:\Users\mail\AppData\Roaming\.minecraft\saves\MyWorld
+
+### 2. Configure Your World
+
+Edit `examples/world-path.txt` with your Minecraft world path and coordinates:
+
+```
+C:\Users\YourName\AppData\Roaming\.minecraft\saves\YourWorld
 
 100,64,200
 ```
 
-2. Run the example script:
+### 3. Run the Examples
+
 ```bash
-python example_usage.py
+cd examples
+python basic_usage.py
+```
+
+That's it! Open your Minecraft world to see the logic gates.
+
+## Project Structure
+
+```
+RedLog/
+├── redlog/                    # Main Python package
+│   ├── core/                  # Core framework classes
+│   │   ├── circuit.py         # LogicCircuit base class
+│   │   └── factory.py         # RedstoneFactory
+│   └── gates/                 # Gate implementations
+│       ├── not_gate.py        # NOT gate (inverter)
+│       └── nor_gate.py        # NOR gate
+├── examples/                  # Example scripts
+│   ├── basic_usage.py         # Usage examples
+│   └── world-path.txt         # Configuration
+└── tests/                     # Tests
+```
+
+## Usage Examples
+
+### Basic Usage
+
+```python
+from redlog.core import RedstoneFactory
+from redlog.gates import NOTGate, NORGate
+
+# Configure world path
+world_path = "C:/path/to/your/minecraft/saves/WorldName"
+
+# Create factory
+factory = RedstoneFactory(world_path)
+
+# Create gates
+not_gate = NOTGate(x=100, y=64, z=200)
+nor_gate = NORGate(x=110, y=64, z=200)
+
+# Build them in the world
+factory.add_circuit(not_gate).add_circuit(nor_gate).build()
+
+print(f"NOT gate: {not_gate.get_dimensions()}")  # (3, 3, 1)
+print(f"NOR gate: {nor_gate.get_dimensions()}")  # (3, 3, 2)
+```
+
+### With Rotation
+
+All gates support rotation (0°, 90°, 180°, 270°):
+
+```python
+from redlog.core import RedstoneFactory
+from redlog.gates import NOTGate
+
+factory = RedstoneFactory(world_path)
+
+# Create 4 gates facing different directions
+for i, rotation in enumerate([0, 90, 180, 270]):
+    gate = NOTGate(x=100 + (i * 10), y=64, z=200, rotation=rotation)
+    factory.add_circuit(gate)
+
+factory.build()
+```
+
+### Method Chaining
+
+```python
+from redlog.core import RedstoneFactory
+from redlog.gates import NOTGate
+
+# Build multiple gates with elegant syntax
+(RedstoneFactory(world_path)
+    .add_circuit(NOTGate(x=100, y=64, z=200))
+    .add_circuit(NOTGate(x=100, y=64, z=210, rotation=90))
+    .add_circuit(NOTGate(x=100, y=64, z=220, rotation=180))
+    .build())
 ```
 
 ## Architecture Overview
 
 RedLog uses a clean separation of concerns:
 
-- **LogicCircuit** - Base class that defines block layout as data
-  - Circuits store blocks with **relative coordinates** (offsets from origin)
-  - Child classes populate `self.blocks` list in their `__init__` constructor
-  - Circuits are relocatable by changing origin coordinates
+### LogicCircuit (Base Class)
+- Defines block layout as **relative coordinates**
+- Circuits are relocatable by changing origin
+- Supports rotation (0°, 90°, 180°, 270°)
+- Child classes populate `blocks` list in `__init__`
 
-- **RedstoneFactory** - Handles world manipulation and building
-  - Loads world once, places all blocks from all circuits, then saves
-  - Efficient batch building for multiple circuits
-  - Supports method chaining for elegant syntax
+### RedstoneFactory
+- Handles world manipulation
+- Loads world once, places all blocks, saves
+- Efficient batch building for multiple circuits
+- Supports method chaining
 
-**Key Design Principles:**
+**Key Principles:**
 - Gates are lightweight data structures (no world access)
 - Relative coordinate system makes circuits easily relocatable
 - Direct instantiation - developers create gate objects directly
 - Factory pattern enables efficient batch operations
+- Automatic rotation support for all gates
 
 ## Available Gates
 
-Currently implemented:
+| Gate | Inputs | Outputs | Size (W×H×D) | Description |
+|------|--------|---------|--------------|-------------|
+| `NOTGate` | 1 | 1 | 3×3×1 | Inverter - outputs opposite of input |
+| `NORGate` | 2 | 1 | 3×3×2 | Outputs ON only when both inputs are OFF |
 
-| Gate | Inputs | Description |
-|------|--------|-------------|
-| `NORGate` | 2 | Inverted OR - outputs ON only when both inputs are OFF |
+**Note:** NOR is a universal gate - any boolean function can be built using only NOR gates.
 
-**Note:** NOR is a universal gate - any boolean function can be built using only NOR gates. Additional gates will be added to the library over time.
+## Gate Truth Tables
 
-## Basic Usage
+### NOT Gate
 
-### Single Gate
+| Input | Output |
+|-------|--------|
+| 0     | 1      |
+| 1     | 0      |
 
-```python
-from logic_gates import RedstoneFactory, NORGate
-
-# Create factory with world path
-world_path = "C:/Users/mail/AppData/Roaming/.minecraft/saves/TestWorld"
-factory = RedstoneFactory(world_path)
-
-# Create NOR gate directly (gate is just data - no world access)
-nor_gate = NORGate(x=100, y=64, z=200)
-
-# Add to factory and build
-factory.add_circuit(nor_gate).build()
-
-print(f"NOR gate built at ({nor_gate.origin_x}, {nor_gate.origin_y}, {nor_gate.origin_z})")
-print(f"Input A: {nor_gate.get_input_positions()[0]}")
-print(f"Input B: {nor_gate.get_input_positions()[1]}")
-print(f"Output: {nor_gate.get_output_positions()[0]}")
-```
-
-### Multiple Gates (Efficient!)
-
-Build multiple gates in one operation:
-
-```python
-from logic_gates import RedstoneFactory, NORGate
-
-world_path = "C:/Users/mail/AppData/Roaming/.minecraft/saves/TestWorld"
-factory = RedstoneFactory(world_path)
-
-# Create 5 NOR gates spaced 10 blocks apart
-for i in range(5):
-    gate = NORGate(x=100 + (i * 10), y=64, z=200)
-    factory.add_circuit(gate)
-
-# Build all gates in one operation (efficient - single world load/save)
-factory.build()
-```
-
-### Method Chaining
-
-The RedstoneFactory supports elegant method chaining:
-
-```python
-from logic_gates import RedstoneFactory, NORGate
-
-# Build multiple circuits with clean syntax
-(RedstoneFactory(world_path)
-    .add_circuit(NORGate(x=100, y=64, z=200))
-    .add_circuit(NORGate(x=100, y=64, z=210))
-    .add_circuit(NORGate(x=100, y=64, z=220))
-    .build())
-```
-
-### Reading Configuration File
-
-Use the helper function from `example_usage.py`:
-
-```python
-from logic_gates import RedstoneFactory, NORGate
-
-def read_world_config(config_path: str = "world-path.txt"):
-    """Read world path and default coordinates from config file."""
-    with open(config_path, 'r') as f:
-        lines = f.readlines()
-        world_path = lines[0].strip()
-        coords = lines[2].strip().split(',')
-        x, y, z = int(coords[0]), int(coords[1]), int(coords[2])
-    return world_path, x, y, z
-
-# Use it
-world_path, x, y, z = read_world_config()
-factory = RedstoneFactory(world_path)
-factory.add_circuit(NORGate(x, y, z)).build()
-```
-
-## NOR Gate Details
-
-### Truth Table
+### NOR Gate
 
 | A | B | Output |
 |---|---|--------|
@@ -163,166 +166,179 @@ factory.add_circuit(NORGate(x, y, z)).build()
 | 1 | 0 | 0      |
 | 1 | 1 | 0      |
 
-### Layout
+## Creating Custom Gates
 
-The NOR gate has a compact footprint (3 wide × 3 high × 2 deep):
-- **Input A**: West side (redstone wire)
-- **Input B**: East side (redstone wire)
-- **Output**: North side (redstone wire)
-- Two redstone torches mounted on top of stone tower blocks create the NOR logic
-
-**Note**: Signal sources (levers, buttons, torches, etc.) are external to the circuit and must be placed separately.
-
-### Testing the Gate
-
-1. Build the gate using the examples above
-2. Open your Minecraft world
-3. Find the gate at the coordinates you specified
-4. Place external signal sources (levers, redstone torches, etc.) to power the input wires
-5. Test different input combinations to verify the truth table
-6. Observe the output redstone wire power
-
-## Creating Custom Circuits
-
-You can create your own custom circuits by inheriting from the `LogicCircuit` base class:
+Inherit from `LogicCircuit` and use the `_add_block()` helper:
 
 ```python
-from logic_gates import LogicCircuit, RedstoneFactory
-from amulet.api.block import Block
-from amulet_nbt import StringTag
 from typing import List, Tuple
+from redlog.core import LogicCircuit
 
-class MyCustomCircuit(LogicCircuit):
+class MyGate(LogicCircuit):
     """
-    Custom circuit example.
-
-    The constructor populates self.blocks with RELATIVE coordinates.
+    Custom gate example.
     """
 
-    def __init__(self, x: int, y: int, z: int):
-        """Initialize circuit at origin (x, y, z)."""
-        super().__init__(x, y, z)
+    def __init__(self, x: int, y: int, z: int, rotation: int = 0):
+        super().__init__(x, y, z, rotation)
 
-        # Add blocks with RELATIVE coordinates (dx, dy, dz)
-        # These are offsets from the origin (x, y, z)
-
-        # Use helper to add blocks with components on top
-        # The helper automatically creates both the stone block AND the component
-        self._add_block(0, -1, 0, top="wire:EW")  # Stone + E-W wire on top
-        self._add_block(1, -1, 0, top="torch")    # Stone + torch on top
-        self._add_block(2, -1, 0, top=None)       # Plain stone block (nothing on top)
-
-        # You can also add blocks manually if needed
-        torch = Block("minecraft", "redstone_torch", {
-            "lit": StringTag("true")
-        })
-        self.blocks.append((0, 0, 0, torch))
-
-        # Add redstone wire at +1 X (relative: 1, 0, 0)
-        wire = Block("minecraft", "redstone_wire", {
-            "east": StringTag("none"),
-            "west": StringTag("side"),
-            "north": StringTag("none"),
-            "south": StringTag("none"),
-            "power": StringTag("15")
-        })
-        self.blocks.append((1, 0, 0, wire))
-
-        # Add more blocks with relative coordinates...
+        # Add blocks with RELATIVE coordinates
+        # Helper automatically handles rotation
+        self._add_block(0, 0, 0, top="wire:EW")   # Stone + E-W wire
+        self._add_block(1, 0, 0, top="torch")     # Stone + torch on top
+        self._add_block(2, 0, 0, top="wire:EW")   # Stone + E-W wire
 
     def get_input_positions(self) -> List[Tuple[int, int, int]]:
         """Return ABSOLUTE input positions."""
-        return [
-            (self.origin_x - 1, self.origin_y, self.origin_z)
-        ]
+        return [(self.origin_x - 1, self.origin_y, self.origin_z)]
 
     def get_output_positions(self) -> List[Tuple[int, int, int]]:
         """Return ABSOLUTE output positions."""
-        return [
-            (self.origin_x + 1, self.origin_y, self.origin_z)
-        ]
-
-# Use your custom circuit with RedstoneFactory
-circuit = MyCustomCircuit(x=100, y=64, z=200)
-factory = RedstoneFactory(world_path)
-factory.add_circuit(circuit).build()
+        return [(self.origin_x + 3, self.origin_y, self.origin_z)]
 ```
 
-### Key Points for Custom Circuits
+### Helper Method: `_add_block(dx, dy, dz, top=None)`
 
-1. **Constructor-based building**: All block placement logic goes in `__init__`
-2. **Relative coordinates**: Store blocks as `(dx, dy, dz, block)` offsets from origin
-3. **Use `self.blocks.append()`**: Add each block to the list with relative coords
-4. **Block helper**: Use `self._add_block(dx, dy, dz, top="...")` - automatically creates stone + component
-5. **Top parameter**:
-   - "torch" - Adds stone block + redstone torch on top
-   - "wire:EW" - Adds stone block + wire connecting East-West
-   - "wire:NS" - Adds stone block + wire connecting North-South
-   - "wire:NESW" - Adds stone block + wire connecting all four directions
-   - None - Adds just the stone block (no component)
-6. **Automatic component creation**: Helper parses `top` and creates both blocks automatically
-7. **Absolute positions**: `get_input_positions()` and `get_output_positions()` return lists of absolute coords
-8. **No world access**: Circuits don't interact with world files - that's RedstoneFactory's job
+Automatically creates stone blocks with components on top:
 
-## How the Coordinate System Works
+- `top="torch"` - Adds redstone torch
+- `top="wire:EW"` - Adds wire connecting East-West
+- `top="wire:NS"` - Adds wire connecting North-South
+- `top="wire:NESW"` - Adds wire connecting all directions
+- `top=None` - Just the stone block
 
-The coordinate system makes circuits relocatable:
+**Rotation is automatic!** The helper rotates both coordinates and wire connections.
+
+## How Rotation Works
 
 ```python
-# Inside your circuit's __init__:
-self.blocks.append((0, 0, 0, torch))    # Relative: torch at origin
-self.blocks.append((1, 0, 0, wire))     # Relative: wire at +1 X
-self.blocks.append((0, 0, 1, lever))    # Relative: lever at +1 Z
+# Same gate definition, different orientations
+gate_0   = NOTGate(x=0, y=64, z=0, rotation=0)    # Faces East
+gate_90  = NOTGate(x=10, y=64, z=0, rotation=90)  # Faces South
+gate_180 = NOTGate(x=20, y=64, z=0, rotation=180) # Faces West
+gate_270 = NOTGate(x=30, y=64, z=0, rotation=270) # Faces North
 
-# When RedstoneFactory calls get_blocks():
-def get_blocks(self):
-    return [
-        (self.origin_x + dx, self.origin_y + dy, self.origin_z + dz, block)
-        for dx, dy, dz, block in self.blocks
-    ]
-
-# If origin is (100, 64, 200), actual positions are:
-# - torch at (100, 64, 200)
-# - wire at (101, 64, 200)
-# - lever at (100, 64, 201)
-
-# Change origin to (500, 80, 300) and the same circuit relocates perfectly!
+# Wire connections auto-rotate:
+# wire:EW at 0°   → wire:EW
+# wire:EW at 90°  → wire:NS
+# wire:EW at 180° → wire:EW
+# wire:EW at 270° → wire:NS
 ```
+
+## Coordinate System
+
+Blocks are stored with **relative coordinates** internally:
+
+```python
+# In your gate's __init__:
+self._add_block(0, 0, 0, top="wire:EW")  # Relative (0, 0, 0)
+self._add_block(1, 0, 0, top="torch")    # Relative (1, 0, 0)
+
+# RedstoneFactory transforms to absolute when building:
+# If origin is (100, 64, 200):
+#   - Wire at (100, 64, 200)
+#   - Torch at (101, 64, 200)
+
+# Change origin to (500, 80, 300) - same circuit, new location!
+```
+
+## Development
+
+### Adding a New Gate
+
+1. Create `redlog/gates/your_gate.py`
+2. Inherit from `LogicCircuit`
+3. Export in `redlog/gates/__init__.py`
+
+Example structure:
+
+```python
+from typing import List, Tuple
+from redlog.core import LogicCircuit
+
+class YourGate(LogicCircuit):
+    def __init__(self, x: int, y: int, z: int, rotation: int = 0):
+        super().__init__(x, y, z, rotation)
+        # Build your gate using _add_block()
+
+    def get_input_positions(self) -> List[Tuple[int, int, int]]:
+        return [...]  # Absolute positions
+
+    def get_output_positions(self) -> List[Tuple[int, int, int]]:
+        return [...]  # Absolute positions
+```
+
+### Running Examples
+
+See `examples/basic_usage.py` for complete working examples:
+- Single gate building
+- Multiple gates (efficient batch building)
+- Rotation examples
+- Method chaining
 
 ## Important Notes
 
-- **Always backup your world** before running any scripts
+- **Always backup your world** before running scripts
 - Make sure Minecraft is **closed** when running scripts
-- The Y coordinate should be a valid ground level (typically 60-80 for overworld)
-- NOR gate requires 3×3×2 space (width×height×depth) - ensure you have enough clearance
-- Signal sources (levers, buttons, torches) are external - place them separately to power inputs
-- Stone blocks provide solid surfaces for redstone components (wires, torches, repeaters, etc.)
-- Blocks use relative coordinates internally for easy relocation
-- The `_add_block()` helper automatically creates both the stone block and component on top
-- The `top` parameter (e.g., "wire:EW", "torch") documents circuit design
+- Y coordinate should be valid (typically 60-80 for overworld, 0-319 in 1.20.1)
+- **Signal sources are external** - gates don't include levers/buttons
+- Place your own levers, torches, etc. to power the inputs
+- Rotation changes dimensions: 3×3×1 (0°/180°) ↔ 1×3×3 (90°/270°)
+
+## Requirements
+
+- Python 3.10 or higher (3.12 recommended)
+- Minecraft Java Edition save file
+- Dependencies: `amulet-core`, `amulet-nbt` (installed automatically)
 
 ## Troubleshooting
 
-- If you get import errors, make sure you've activated the virtual environment
-- If the world doesn't load, check that the path is correct and points to a valid Minecraft save folder
-- Make sure you have write permissions for the savegame folder
-- If blocks don't appear, verify the coordinates are in loaded chunks
-- Check that Y coordinate is valid for the dimension (0-319 in 1.20.1)
+**Import errors:**
+```bash
+# Make sure you've installed the package
+pip install -e .
+```
 
-## Example Scripts
+**Module not found:**
+```bash
+# Activate virtual environment first
+venv\Scripts\activate  # Windows
+source venv/bin/activate  # Linux/Mac
+```
 
-See `example_usage.py` for complete working examples:
-- `example_single_nor_gate()` - Build one gate
-- `example_multiple_nor_gates()` - Build 5 gates efficiently
-- `example_loop_create_gates()` - Create gates in a loop
-- `example_method_chaining()` - Elegant method chaining syntax
-- `example_test_truth_table()` - Build a gate for testing
+**World doesn't load:**
+- Check that the path is correct in `world-path.txt`
+- Ensure Minecraft is closed
+- Verify you have write permissions
+
+**Blocks don't appear:**
+- Verify coordinates are in loaded chunks
+- Check Y coordinate is valid for the dimension
+- Make sure world save was successful (check console output)
+
+## License
+
+This is an open-source educational project for learning redstone logic and Python programming.
+
+## Contributing
+
+Contributions welcome! To add new gates:
+
+1. Follow the project structure
+2. Inherit from `LogicCircuit`
+3. Use the `_add_block()` helper for consistency
+4. Test with different rotations
+5. Add examples to `examples/`
 
 ## Future Development
 
-Planned additions:
-- Additional logic gates (NOT, AND, OR, NAND, XOR, XNOR)
+Planned features:
+- Additional logic gates (AND, OR, NAND, XOR, XNOR)
 - Wire connection utilities
 - Multi-gate circuit composition
 - Circuit templates and patterns
-- Interactive circuit testing tools
+- Unit tests
+
+---
+
+**Happy building! 🎮⚡**

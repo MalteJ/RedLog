@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(python -m venv venv)",
+      "WebFetch(domain:www.amuletmc.com)",
+      "Bash(dir C:UsersmailDocumentsRedLog)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

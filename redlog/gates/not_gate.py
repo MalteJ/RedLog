@@ -1,0 +1,53 @@
+"""
+NOT Gate (Inverter) implementation
+"""
+
+from typing import List, Tuple
+from redlog.core import LogicCircuit
+
+
+class NOTGate(LogicCircuit):
+    """
+    NOT gate (Inverter)
+
+    Truth table:
+    A | Output
+    --|-------
+    0 |   1
+    1 |   0
+
+    Layout (3×2×2 blocks - width×height×depth):
+    - Input: West side (redstone wire)
+    - Output: East side (redstone wire)
+    - Redstone torch on top of stone block creates NOT logic
+
+    Note: Signal sources are external to the circuit.
+    """
+
+    def __init__(self, x: int, y: int, z: int, rotation: int = 0):
+        """
+        Initialize a NOT gate at the specified origin.
+
+        Args:
+            x: X coordinate of the gate origin
+            y: Y coordinate of the gate origin
+            z: Z coordinate of the gate origin
+            rotation: Rotation in degrees (0, 90, 180, 270) around Y axis
+        """
+        super().__init__(x, y, z, rotation)
+
+        # Build the NOT gate using helper method
+        self._add_block(0, 0, 0, top="wire:EW")   # Input wire
+        self._add_block(1, 0, 0)                  # Tower base
+        self._add_block(1, 1, 0, top="torch")     # Torch on tower
+        self._add_block(2, 1, 0, top="wire:EW")   # Output wire
+
+    def get_input_positions(self) -> List[Tuple[int, int, int]]:
+        return [
+            (self.origin_x - 1, self.origin_y, self.origin_z)
+        ]
+
+    def get_output_positions(self) -> List[Tuple[int, int, int]]:
+        return [
+            (self.origin_x + 3, self.origin_y + 1, self.origin_z)  # Output
+        ]

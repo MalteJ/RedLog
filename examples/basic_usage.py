@@ -5,7 +5,8 @@ This script demonstrates how to use logic gate classes with the RedstoneFactory
 to build redstone circuits in Minecraft worlds.
 """
 
-from logic_gates import RedstoneFactory, NOTGate, NORGate
+from redlog.core import RedstoneFactory
+from redlog.gates import NOTGate, NORGate
 
 
 def read_world_config(config_path: str = "world-path.txt"):
@@ -163,6 +164,27 @@ def example_test_truth_table():
     print("Place external signal sources (levers, torches) to test the truth table!")
 
 
+def example_rotation():
+    """
+    Example 7: Build gates with different rotations
+    """
+    print("\nExample 7: Building gates with rotation")
+
+    world_path, x, y, z = read_world_config()
+    factory = RedstoneFactory(world_path)
+
+    # Create 4 NOT gates with different rotations
+    print("\nBuilding NOT gates at different rotations:")
+    for i, rotation in enumerate([0, 90, 180, 270]):
+        gate = NOTGate(x + (i * 10), y, z, rotation=rotation)
+        factory.add_circuit(gate)
+        print(f"  {rotation}° rotation at ({gate.origin_x}, {gate.origin_y}, {gate.origin_z})")
+
+    # Build all gates
+    factory.build()
+    print("\nAll gates built with different orientations!")
+
+
 if __name__ == "__main__":
     print("=" * 60)
     print("Logic Gates Example Usage - RedstoneFactory Pattern")
@@ -187,6 +209,9 @@ if __name__ == "__main__":
 
     # Example 6: Test truth table
     # example_test_truth_table()
+
+    # Example 7: Rotation
+    # example_rotation()
 
     print("\nUncomment one of the example functions above to run it!")
     print("Edit the world-path.txt file to set your world and coordinates.")

@@ -1,0 +1,2 @@
+amulet-core>=1.9.32
+amulet-nbt>=2.1.5
