@@ -3,7 +3,7 @@ NOT Gate (Inverter) implementation
 """
 
 from typing import List, Tuple
-from redlog.core import LogicCircuit
+from redlog.core import LogicCircuit, Rotation, ComponentType, WireConnection
 
 
 class NOTGate(LogicCircuit):
@@ -24,7 +24,7 @@ class NOTGate(LogicCircuit):
     Note: Signal sources are external to the circuit.
     """
 
-    def __init__(self, x: int, y: int, z: int, rotation: int = 0):
+    def __init__(self, x: int, y: int, z: int, rotation: Rotation | int = Rotation.NONE):
         """
         Initialize a NOT gate at the specified origin.
 
@@ -32,15 +32,15 @@ class NOTGate(LogicCircuit):
             x: X coordinate of the gate origin
             y: Y coordinate of the gate origin
             z: Z coordinate of the gate origin
-            rotation: Rotation in degrees (0, 90, 180, 270) around Y axis
+            rotation: Rotation around Y axis (Rotation enum or int)
         """
         super().__init__(x, y, z, rotation)
 
-        # Build the NOT gate using helper method
-        self._add_block(0, 0, 0, top="wire:EW")   # Input wire
-        self._add_block(1, 0, 0)                  # Tower base
-        self._add_block(1, 1, 0, top="torch")     # Torch on tower
-        self._add_block(2, 1, 0, top="wire:EW")   # Output wire
+        # Build the NOT gate using helper method with type-safe enums
+        self._add_block(0, 0, 0, ComponentType.WIRE, WireConnection.EAST_WEST)   # Input wire
+        self._add_block(1, 0, 0)                                                  # Tower base
+        self._add_block(1, 1, 0, ComponentType.TORCH)                             # Torch on tower
+        self._add_block(2, 1, 0, ComponentType.WIRE, WireConnection.EAST_WEST)   # Output wire
 
     def get_input_positions(self) -> List[Tuple[int, int, int]]:
         return [

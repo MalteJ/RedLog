@@ -3,7 +3,7 @@ NOR Gate implementation
 """
 
 from typing import List, Tuple
-from redlog.core import LogicCircuit
+from redlog.core import LogicCircuit, Rotation, ComponentType, WireConnection
 
 
 class NORGate(LogicCircuit):
@@ -27,7 +27,7 @@ class NORGate(LogicCircuit):
     Note: Signal sources are external to the circuit.
     """
 
-    def __init__(self, x: int, y: int, z: int, rotation: int = 0):
+    def __init__(self, x: int, y: int, z: int, rotation: Rotation | int = Rotation.NONE):
         """
         Initialize a NOR gate at the specified origin.
 
@@ -35,16 +35,16 @@ class NORGate(LogicCircuit):
             x: X coordinate of the gate origin
             y: Y coordinate of the gate origin
             z: Z coordinate of the gate origin
-            rotation: Rotation in degrees (0, 90, 180, 270) around Y axis
+            rotation: Rotation around Y axis (Rotation enum or int)
         """
         super().__init__(x, y, z, rotation)
 
-        # Build the NOR gate using helper method
-        self._add_block(0, 0, 0, top="wire:EW")
+        # Build the NOR gate using helper method with type-safe enums
+        self._add_block(0, 0, 0, ComponentType.WIRE, WireConnection.EAST_WEST)
         self._add_block(1, 0, 0)
-        self._add_block(1, 1, 0, top="torch")
-        self._add_block(1, 1, 1, top="wire:NS")
-        self._add_block(2, 0, 0, top="wire:EW")
+        self._add_block(1, 1, 0, ComponentType.TORCH)
+        self._add_block(1, 1, 1, ComponentType.WIRE, WireConnection.NORTH_SOUTH)
+        self._add_block(2, 0, 0, ComponentType.WIRE, WireConnection.EAST_WEST)
 
     def get_input_positions(self) -> List[Tuple[int, int, int]]:
         return [

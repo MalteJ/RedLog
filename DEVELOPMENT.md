@@ -99,7 +99,7 @@ YOUR Gate implementation
 """
 
 from typing import List, Tuple
-from redlog.core import LogicCircuit
+from redlog.core import LogicCircuit, Rotation, ComponentType, WireConnection
 
 
 class YourGate(LogicCircuit):
@@ -122,7 +122,7 @@ class YourGate(LogicCircuit):
     Note: Signal sources are external to the circuit.
     """
 
-    def __init__(self, x: int, y: int, z: int, rotation: int = 0):
+    def __init__(self, x: int, y: int, z: int, rotation: Rotation | int = Rotation.NONE):
         """
         Initialize gate at the specified origin.
 
@@ -130,14 +130,14 @@ class YourGate(LogicCircuit):
             x: X coordinate of the gate origin
             y: Y coordinate of the gate origin
             z: Z coordinate of the gate origin
-            rotation: Rotation in degrees (0, 90, 180, 270) around Y axis
+            rotation: Rotation around Y axis (Rotation enum or int)
         """
         super().__init__(x, y, z, rotation)
 
-        # Build your gate using _add_block()
+        # Build your gate using _add_block() with type-safe enums
         # Use RELATIVE coordinates (offsets from origin)
-        self._add_block(0, 0, 0, top="wire:EW")
-        self._add_block(1, 0, 0, top="torch")
+        self._add_block(0, 0, 0, ComponentType.WIRE, WireConnection.EAST_WEST)
+        self._add_block(1, 0, 0, ComponentType.TORCH)
         # ... more blocks
 
     def get_input_positions(self) -> List[Tuple[int, int, int]]:
@@ -193,29 +193,43 @@ Check in Minecraft!
 
 ## The `_add_block()` Helper
 
-This is the main method for building gates. It handles both the block and rotation automatically.
+This is the main method for building gates. It handles both the block and rotation automatically using type-safe enums.
 
 ### Signature
 
 ```python
-def _add_block(self, dx: int, dy: int, dz: int, top: str = None)
+def _add_block(
+    self,
+    dx: int,
+    dy: int,
+    dz: int,
+    top: ComponentType = None,
+    wire_connection: WireConnection = None
+)
 ```
 
 ### Parameters
 
 - `dx, dy, dz` - **Relative** coordinates (offsets from origin)
-- `top` - Component to place on top of stone block
+- `top` - Component type to place on top (ComponentType enum)
+- `wire_connection` - Wire connection pattern (WireConnection enum, required if top is WIRE)
 
 ### Supported Components
 
-| `top` value | Result |
-|-------------|--------|
+**ComponentType enum:**
+| Value | Result |
+|-------|--------|
 | `None` | Just stone block |
-| `"torch"` | Stone + redstone torch on top |
-| `"wire:EW"` | Stone + wire connecting East-West |
-| `"wire:NS"` | Stone + wire connecting North-South |
-| `"wire:NESW"` | Stone + wire connecting all 4 directions |
-| `"wire"` | Stone + wire (no connections) |
+| `ComponentType.TORCH` | Stone + redstone torch on top |
+| `ComponentType.WIRE` | Stone + redstone wire (requires wire_connection) |
+
+**WireConnection enum (used with ComponentType.WIRE):**
+| Value | Result |
+|-------|--------|
+| `WireConnection.EAST_WEST` | Wire connecting East-West |
+| `WireConnection.NORTH_SOUTH` | Wire connecting North-South |
+| `WireConnection.ALL` | Wire connecting all 4 directions (NESW) |
+| `WireConnection.NONE` | Wire with no specific connections |
 
 ### How It Works
 
@@ -231,16 +245,21 @@ def _add_block(self, dx: int, dy: int, dz: int, top: str = None)
 
 ```python
 # In your gate's __init__:
-self._add_block(0, 0, 0, top="wire:EW")   # Input wire
-self._add_block(1, 0, 0)                  # Tower base
-self._add_block(1, 1, 0, top="torch")     # Torch on tower
-self._add_block(2, 1, 0, top="wire:EW")   # Output wire
+self._add_block(0, 0, 0, ComponentType.WIRE, WireConnection.EAST_WEST)   # Input wire
+self._add_block(1, 0, 0)                                                  # Tower base
+self._add_block(1, 1, 0, ComponentType.TORCH)                             # Torch on tower
+self._add_block(2, 1, 0, ComponentType.WIRE, WireConnection.EAST_WEST)   # Output wire
 
 # Creates:
 # - Stone at (0, 0, 0), wire at (0, 1, 0)
 # - Stone at (1, 0, 0)
 # - Stone at (1, 1, 0), torch at (1, 2, 0)
 # - Stone at (2, 1, 0), wire at (2, 2, 0)
+
+# Benefits of enums:
+# - Type safety: Your IDE will catch typos
+# - Autocomplete: See all available options
+# - Compile-time checking: Errors caught before runtime
 ```
 
 ## Rotation System
@@ -277,10 +296,19 @@ All gates support rotation via the `rotation` parameter.
 
 ### Testing Rotation
 
-Always test your gate at all 4 rotations:
+Always test your gate at all 4 rotations using the Rotation enum:
 
 ```python
-# Test all rotations
+# Test all rotations with type-safe enums
+from redlog.core import Rotation
+
+rotations = [Rotation.NONE, Rotation.CLOCKWISE_90, Rotation.CLOCKWISE_180, Rotation.CLOCKWISE_270]
+for i, rot in enumerate(rotations):
+    gate = YourGate(x + (i * 10), y, z, rotation=rot)
+    factory.add_circuit(gate)
+factory.build()
+
+# Or use integers for backwards compatibility
 for rot in [0, 90, 180, 270]:
     gate = YourGate(x + rot, y, z, rotation=rot)
     factory.add_circuit(gate)
@@ -470,22 +498,22 @@ Before submitting:
 ### Simple Inverter Pattern
 
 ```python
-# Input → Tower → Torch → Output
-self._add_block(0, 0, 0, top="wire:EW")
+# Input → Tower → Torch → Output (using type-safe enums)
+self._add_block(0, 0, 0, ComponentType.WIRE, WireConnection.EAST_WEST)
 self._add_block(1, 0, 0)
-self._add_block(1, 1, 0, top="torch")
-self._add_block(2, 1, 0, top="wire:EW")
+self._add_block(1, 1, 0, ComponentType.TORCH)
+self._add_block(2, 1, 0, ComponentType.WIRE, WireConnection.EAST_WEST)
 ```
 
 ### Two-Input Logic
 
 ```python
 # Input A (west) and Input B (east) → Logic → Output (north)
-self._add_block(0, 0, 0, top="wire:EW")  # Input A
-self._add_block(2, 0, 0, top="wire:EW")  # Input B
-self._add_block(1, 0, 0)                 # Logic block
-self._add_block(1, 1, 0, top="torch")    # Logic component
-self._add_block(1, 1, 1, top="wire:NS")  # Output
+self._add_block(0, 0, 0, ComponentType.WIRE, WireConnection.EAST_WEST)  # Input A
+self._add_block(2, 0, 0, ComponentType.WIRE, WireConnection.EAST_WEST)  # Input B
+self._add_block(1, 0, 0)                                                 # Logic block
+self._add_block(1, 1, 0, ComponentType.TORCH)                            # Logic component
+self._add_block(1, 1, 1, ComponentType.WIRE, WireConnection.NORTH_SOUTH)  # Output
 ```
 
 ### Repeater Pattern

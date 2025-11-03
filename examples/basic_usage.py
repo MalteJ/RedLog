@@ -5,7 +5,7 @@ This script demonstrates how to use logic gate classes with the RedstoneFactory
 to build redstone circuits in Minecraft worlds.
 """
 
-from redlog.core import RedstoneFactory
+from redlog.core import RedstoneFactory, Rotation
 from redlog.gates import NOTGate, NORGate
 
 
@@ -166,19 +166,26 @@ def example_test_truth_table():
 
 def example_rotation():
     """
-    Example 7: Build gates with different rotations
+    Example 7: Build gates with different rotations using type-safe enums
     """
     print("\nExample 7: Building gates with rotation")
 
     world_path, x, y, z = read_world_config()
     factory = RedstoneFactory(world_path)
 
-    # Create 4 NOT gates with different rotations
+    # Create 4 NOT gates with different rotations using Rotation enum
     print("\nBuilding NOT gates at different rotations:")
-    for i, rotation in enumerate([0, 90, 180, 270]):
+    rotations = [
+        (Rotation.NONE, "0°"),
+        (Rotation.CLOCKWISE_90, "90°"),
+        (Rotation.CLOCKWISE_180, "180°"),
+        (Rotation.CLOCKWISE_270, "270°")
+    ]
+
+    for i, (rotation, label) in enumerate(rotations):
         gate = NOTGate(x + (i * 10), y, z, rotation=rotation)
         factory.add_circuit(gate)
-        print(f"  {rotation}° rotation at ({gate.origin_x}, {gate.origin_y}, {gate.origin_z})")
+        print(f"  {label} rotation at ({gate.origin_x}, {gate.origin_y}, {gate.origin_z})")
 
     # Build all gates
     factory.build()

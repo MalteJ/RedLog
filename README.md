@@ -86,20 +86,24 @@ print(f"NOR gate: {nor_gate.get_dimensions()}")  # (3, 3, 2)
 
 ### With Rotation
 
-All gates support rotation (0°, 90°, 180°, 270°):
+All gates support rotation using type-safe enums:
 
 ```python
-from redlog.core import RedstoneFactory
+from redlog.core import RedstoneFactory, Rotation
 from redlog.gates import NOTGate
 
 factory = RedstoneFactory(world_path)
 
-# Create 4 gates facing different directions
-for i, rotation in enumerate([0, 90, 180, 270]):
+# Create 4 gates facing different directions using Rotation enum
+rotations = [Rotation.NONE, Rotation.CLOCKWISE_90, Rotation.CLOCKWISE_180, Rotation.CLOCKWISE_270]
+for i, rotation in enumerate(rotations):
     gate = NOTGate(x=100 + (i * 10), y=64, z=200, rotation=rotation)
     factory.add_circuit(gate)
 
 factory.build()
+
+# You can also use integers for backwards compatibility
+gate = NOTGate(x=100, y=64, z=200, rotation=90)  # Still works!
 ```
 
 ### Method Chaining
@@ -168,25 +172,25 @@ RedLog uses a clean separation of concerns:
 
 ## Creating Custom Gates
 
-Inherit from `LogicCircuit` and use the `_add_block()` helper:
+Inherit from `LogicCircuit` and use the `_add_block()` helper with type-safe enums:
 
 ```python
 from typing import List, Tuple
-from redlog.core import LogicCircuit
+from redlog.core import LogicCircuit, Rotation, ComponentType, WireConnection
 
 class MyGate(LogicCircuit):
     """
     Custom gate example.
     """
 
-    def __init__(self, x: int, y: int, z: int, rotation: int = 0):
+    def __init__(self, x: int, y: int, z: int, rotation: Rotation | int = Rotation.NONE):
         super().__init__(x, y, z, rotation)
 
-        # Add blocks with RELATIVE coordinates
+        # Add blocks with RELATIVE coordinates using type-safe enums
         # Helper automatically handles rotation
-        self._add_block(0, 0, 0, top="wire:EW")   # Stone + E-W wire
-        self._add_block(1, 0, 0, top="torch")     # Stone + torch on top
-        self._add_block(2, 0, 0, top="wire:EW")   # Stone + E-W wire
+        self._add_block(0, 0, 0, ComponentType.WIRE, WireConnection.EAST_WEST)
+        self._add_block(1, 0, 0, ComponentType.TORCH)
+        self._add_block(2, 0, 0, ComponentType.WIRE, WireConnection.EAST_WEST)
 
     def get_input_positions(self) -> List[Tuple[int, int, int]]:
         """Return ABSOLUTE input positions."""
@@ -197,15 +201,20 @@ class MyGate(LogicCircuit):
         return [(self.origin_x + 3, self.origin_y, self.origin_z)]
 ```
 
-### Helper Method: `_add_block(dx, dy, dz, top=None)`
+### Helper Method: `_add_block(dx, dy, dz, top, wire_connection)`
 
-Automatically creates stone blocks with components on top:
+Automatically creates stone blocks with components on top using type-safe enums:
 
-- `top="torch"` - Adds redstone torch
-- `top="wire:EW"` - Adds wire connecting East-West
-- `top="wire:NS"` - Adds wire connecting North-South
-- `top="wire:NESW"` - Adds wire connecting all directions
-- `top=None` - Just the stone block
+**ComponentType enum:**
+- `ComponentType.TORCH` - Adds redstone torch
+- `ComponentType.WIRE` - Adds redstone wire (requires wire_connection parameter)
+- `None` - Just the stone block
+
+**WireConnection enum (used with ComponentType.WIRE):**
+- `WireConnection.EAST_WEST` - Wire connecting East-West
+- `WireConnection.NORTH_SOUTH` - Wire connecting North-South
+- `WireConnection.ALL` - Wire connecting all four directions (NESW)
+- `WireConnection.NONE` - Wire with no specific connections
 
 **Rotation is automatic!** The helper rotates both coordinates and wire connections.
 

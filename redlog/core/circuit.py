@@ -5,9 +5,54 @@ This module provides the base class for all logic circuits and gates.
 """
 
 from abc import ABC, abstractmethod
+from enum import Enum
 from typing import List, Tuple
 from amulet.api.block import Block
 from amulet_nbt import StringTag
+
+
+class Rotation(Enum):
+    """
+    Rotation angles for circuits around the Y axis.
+
+    Attributes:
+        NONE: No rotation (0°)
+        CLOCKWISE_90: 90° clockwise rotation
+        CLOCKWISE_180: 180° rotation
+        CLOCKWISE_270: 270° clockwise rotation (same as 90° counter-clockwise)
+    """
+    NONE = 0
+    CLOCKWISE_90 = 90
+    CLOCKWISE_180 = 180
+    CLOCKWISE_270 = 270
+
+
+class WireConnection(Enum):
+    """
+    Wire connection patterns for redstone wire.
+
+    Attributes:
+        NONE: No connections (dot)
+        NORTH_SOUTH: Connects North-South
+        EAST_WEST: Connects East-West
+        ALL: Connects all four directions (NESW)
+    """
+    NONE = ""
+    NORTH_SOUTH = "NS"
+    EAST_WEST = "EW"
+    ALL = "NESW"
+
+
+class ComponentType(Enum):
+    """
+    Types of redstone components that can be placed on top of blocks.
+
+    Attributes:
+        TORCH: Redstone torch
+        WIRE: Redstone wire with specified connections (use with WireConnection)
+    """
+    TORCH = "torch"
+    WIRE = "wire"
 
 
 class LogicCircuit(ABC):
@@ -21,7 +66,7 @@ class LogicCircuit(ABC):
     The blocks list stores (dx, dy, dz, Block) tuples where dx/dy/dz are offsets from origin.
     """
 
-    def __init__(self, x: int, y: int, z: int, rotation: int = 0):
+    def __init__(self, x: int, y: int, z: int, rotation: Rotation | int = Rotation.NONE):
         """
         Initialize a logic circuit at the specified origin.
 
@@ -29,12 +74,16 @@ class LogicCircuit(ABC):
             x: X coordinate of the circuit origin
             y: Y coordinate of the circuit origin
             z: Z coordinate of the circuit origin
-            rotation: Rotation in degrees (0, 90, 180, 270) around Y axis
+            rotation: Rotation around Y axis (Rotation enum or int for backwards compatibility)
         """
         self.origin_x = x
         self.origin_y = y
         self.origin_z = z
-        self.rotation = rotation
+        # Accept both Rotation enum and int for backwards compatibility
+        if isinstance(rotation, Rotation):
+            self.rotation = rotation.value
+        else:
+            self.rotation = rotation
         self.blocks: List[Tuple[int, int, int, Block]] = []  # Stores RELATIVE coordinates (dx, dy, dz, Block)
         self._dimensions_cache: Tuple[int, int, int] | None = None  # Cache for get_dimensions()
         # Child classes populate self.blocks in their __init__
@@ -153,35 +202,42 @@ class LogicCircuit(ABC):
         rotated = ''.join(rotation_map[self.rotation].get(c, c) for c in connections)
         return rotated
 
-    def _add_block(self, dx: int, dy: int, dz: int, top: str = None):
+    def _add_block(
+        self,
+        dx: int,
+        dy: int,
+        dz: int,
+        top: ComponentType = None,
+        wire_connection: WireConnection = None
+    ):
         """
-        Helper method to add a stone block with optional component on top.
+        Helper method to add a white concrete block with optional component on top.
 
-        Adds a stone block at the specified position and optionally places
+        Adds a white concrete block at the specified position and optionally places
         a redstone component on top of it. Applies rotation automatically.
 
         Args:
             dx: X offset from origin (before rotation)
             dy: Y offset from origin
             dz: Z offset from origin (before rotation)
-            top: Optional description of component on top. Examples:
-                 - "torch" - redstone torch
-                 - "wire" - redstone wire (no specific connections)
-                 - "wire:NS" - redstone wire connecting North-South
-                 - "wire:EW" - redstone wire connecting East-West
-                 - "wire:NESW" - redstone wire connecting all directions
-                 - None - nothing on top (plain block)
+            top: Optional component to place on top (ComponentType enum)
+            wire_connection: Wire connection pattern (WireConnection enum, required if top is WIRE)
+
+        Examples:
+            self._add_block(0, 0, 0, ComponentType.TORCH)
+            self._add_block(1, 0, 0, ComponentType.WIRE, WireConnection.EAST_WEST)
+            self._add_block(2, 0, 0)  # Just white concrete block
         """
         # Apply rotation to coordinates
         rdx, rdy, rdz = self._rotate_coords(dx, dy, dz)
 
-        # Add the stone block
-        stone = Block("minecraft", "stone")
-        self.blocks.append((rdx, rdy, rdz, stone))
+        # Add the white concrete block
+        concrete = Block("minecraft", "white_concrete")
+        self.blocks.append((rdx, rdy, rdz, concrete))
 
         # Add component on top if specified
         if top is not None:
-            if top == "torch":
+            if top == ComponentType.TORCH:
                 # Redstone torch on top
                 torch = Block("minecraft", "redstone_torch", {
                     "lit": StringTag("true")
@@ -190,9 +246,12 @@ class LogicCircuit(ABC):
                 top_rdx, top_rdy, top_rdz = self._rotate_coords(dx, dy + 1, dz)
                 self.blocks.append((top_rdx, top_rdy, top_rdz, torch))
 
-            elif top.startswith("wire"):
-                # Parse wire connections (e.g., "wire:EW", "wire:NS", "wire:NESW")
-                connections = top.split(":")[1] if ":" in top else ""
+            elif top == ComponentType.WIRE:
+                if wire_connection is None:
+                    raise ValueError("wire_connection must be specified when top is ComponentType.WIRE")
+
+                # Get the connection string
+                connections = wire_connection.value
 
                 # Rotate the wire connections
                 rotated_connections = self._rotate_wire_connections(connections)
